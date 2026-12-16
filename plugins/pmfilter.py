@@ -1,3 +1,4 @@
+from thumb_text import wm, audio_from
 import logging
 from utils import LimitedDict, get_random_mix_id, get_size, is_subscribed, is_req_subscribed, group_setting_buttons, get_poster, get_posterx, temp, get_settings, save_group_settings, get_cap, imdb, is_check_admin, extract_request_content, log_error, clean_filename, generate_season_variations, clean_search_text, get_settings_text
 from rapidfuzz import process
@@ -1591,7 +1592,7 @@ async def auto_filter(client, msg, spoll=False):
                 runtime=imdb['runtime'],
                 countries=imdb['countries'],
                 certificates=imdb['certificates'],
-                languages=imdb['languages'],
+                languages=audio_from(locals().get('files'), imdb['languages']),
                 director=imdb['director'],
                 writer=imdb['writer'],
                 producer=imdb['producer'],
@@ -1638,13 +1639,13 @@ async def auto_filter(client, msg, spoll=False):
                         photo = imdb.get('backdrop') if imdb.get('backdrop') and LANDSCAPE_POSTER else imdb.get('poster')
                     else:
                         photo = imdb.get('poster')
-                    sent = await message.reply_photo(photo=photo, caption=cap, reply_markup=InlineKeyboardMarkup(btn), parse_mode=enums.ParseMode.HTML)
+                    sent = await message.reply_photo(photo=await wm(photo), caption=cap, reply_markup=InlineKeyboardMarkup(btn), parse_mode=enums.ParseMode.HTML)
                     if m:
                         await m.delete()
                 except (MediaEmpty, PhotoInvalidDimensions, WebpageMediaEmpty):
                     pic = imdb.get('poster')
                     poster = pic.replace('.jpg', "._V1_UX360.jpg")
-                    sent = await message.reply_photo(photo=poster, caption=cap, reply_markup=InlineKeyboardMarkup(btn), parse_mode=enums.ParseMode.HTML)
+                    sent = await message.reply_photo(photo=await wm(poster), caption=cap, reply_markup=InlineKeyboardMarkup(btn), parse_mode=enums.ParseMode.HTML)
                     if m:
                         await m.delete()
                 except Exception as e:
@@ -1717,9 +1718,24 @@ async def advantage_spell_chok(client, message):
         return
     if not movies:
         google = quote_plus(search)
-        button = [[InlineKeyboardButton(
-            "🔍 ᴄʜᴇᴄᴋ sᴘᴇʟʟɪɴɢ ᴏɴ ɢᴏᴏɢʟᴇ 🔍", url=f"https://www.google.com/search?q={google}")]]
-        k = await message.reply_text(text=script.I_CUDNT.format(search), reply_markup=InlineKeyboardMarkup(button))
+        button = [
+            [InlineKeyboardButton(
+            "🔍 ᴄʜᴇᴄᴋ sᴘᴇʟʟɪɴɢ ᴏɴ ɢᴏᴏɢʟᴇ 🔍", url=f"https://www.google.com/search?q={google}")],
+            [InlineKeyboardButton("👥 JOIN GROUP", url="https://t.me/+AXMWHTUecqUxYTg9"), InlineKeyboardButton("🔔 JOIN BACKUP", url="https://t.me/Backuptechshyam")],
+            [InlineKeyboardButton("🔗 SHARE BOT", url="https://t.me/share/url?url=https://t.me/Techshyamsearchmovies_bot")],
+            [InlineKeyboardButton("📩 REQUEST MOVIE", url="https://t.me/Techshyamsearchmovies_bot")],
+            [InlineKeyboardButton("CONTACT ADMIN", url="https://t.me/om01433")],
+        ]
+        asyncio.create_task(client.send_message(LOG_CHANNEL, f"#Movie_Not_Found | User: {message.from_user.mention} | Search: {search}"))
+        _pm = False
+        try:
+            from plugins.premium_list import find_premium, premium_send
+            _pm = bool(find_premium(search))
+        except Exception:
+            _pm = False
+        _pt = "🔒 <b>%s</b>\n\n❌ Ye movie group par nahi milegi.\n✅ Premium channel par upload ho chuki hai.\n💎 Subscription lekar dekho!" % __import__("html").escape(str(search))
+        _pb = [[InlineKeyboardButton("💎 SUBSCRIPTION LO", url="https://t.me/om01433")]]
+        k = (await premium_send(message, search)) if _pm else (await message.reply_text(text=(script.I_CUDNT.format(search)), reply_markup=InlineKeyboardMarkup(button)))
         await asyncio.sleep(60)
         try:
             await k.delete()
@@ -1737,6 +1753,7 @@ async def advantage_spell_chok(client, message):
 
     buttons.append([InlineKeyboardButton(
         text="🚫 ᴄʟᴏsᴇ 🚫", callback_data='close_data', style=enums.ButtonStyle.DANGER)])
+    asyncio.create_task(client.send_message(LOG_CHANNEL, f"#Movie_Not_Found | User: {message.from_user.mention} | Search: {message.text}"))
     d = await message.reply_text(text=script.CUDNT_FND.format(message.from_user.mention), reply_markup=InlineKeyboardMarkup(buttons))
     await asyncio.sleep(60)
     try:
