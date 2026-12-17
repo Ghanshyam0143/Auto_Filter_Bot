@@ -1699,7 +1699,12 @@ async def advantage_spell_chok(client, message):
         "", message.text, flags=re.IGNORECASE)
     query = query.strip() + " movie"
     try:
-        movies = await get_poster(search, bulk=True)
+        from plugins.premium_list import find_premium as _fp
+        _prem = bool(_fp(search))
+    except Exception:
+        _prem = False
+    try:
+        movies = [] if _prem else await get_poster(search, bulk=True)
     except Exception as e:
         logger.exception("get_poster failed for query=%s: %s", query, e)
         try:
